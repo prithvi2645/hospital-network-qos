@@ -9,7 +9,7 @@ communication between departments and gives priority to critical data during con
 
 | Path | Purpose |
 |---|---|
-| `app.py`, `static/index.html` | Web console: live network view, KPI readouts, policy comparison, load sweep, socket test |
+| `local_server.py`, `public/index.html`, `api/*.py` | Web console: live network view, KPI readouts, policy comparison, load sweep, socket test |
 | `hospital_sim.py` | Packet-level discrete-event simulator (FIFO, strict priority, WFQ, priority + RED, OSPF-style failover, UDP/TCP/request-response apps) |
 | `run_experiments.py` | Runs all scenarios, the load sweep and the link-failure test; writes `results/` |
 | `hospital_server.py`, `socket_demo.py` | Socket programming: priority-aware TCP server and 31-client load test |
@@ -24,7 +24,7 @@ Requires Python 3.10+.
 
 ```bash
 pip install matplotlib pandas python-docx python-pptx
-python app.py                # console at http://localhost:8000
+python local_server.py                # console at http://localhost:8000
 ```
 
 Other commands:

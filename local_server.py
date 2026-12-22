@@ -1,6 +1,6 @@
 """
 Local server for the Hospital Network Console (same endpoints as the Vercel deployment).
-Run:  python app.py     ->  http://localhost:8000
+Run:  python local_server.py     ->  http://localhost:8000
 """
 import json, os, threading, webbrowser
 from concurrent.futures import ProcessPoolExecutor
