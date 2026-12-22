@@ -1,0 +1,10 @@
+results/
+figures/
+*.docx
+*.pptx
+make_docs.py
+make_figures.py
+run_experiments.py
+app.log
+app.err
+__pycache__/

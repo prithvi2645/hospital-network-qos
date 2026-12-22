@@ -108,13 +108,13 @@ svg text{font-family:var(--ui)}
       <button data-v="PQ+WRED" aria-pressed="false">Priority + RED <small>early bulk drop</small></button>
     </div></div>
   <div class="grp"><h2>Resilience test</h2>
-    <label class="tog"><input type="checkbox" id="fail"><span>Cut the core-to-server link<small>Cut at 8 s, repaired at 20 s of a 30 s run</small></span></label>
+    <label class="tog"><input type="checkbox" id="fail"><span>Cut the core-to-server link<small>Cut part-way through the run, then repaired</small></span></label>
     <div style="height:10px"></div>
     <label class="tog"><input type="checkbox" id="red" checked><span>Dual-core design<small>Untick to test a single-core network</small></span></label>
   </div>
   <button class="run" id="run">Run live simulation</button>
   <div class="stat" id="stat" role="status" aria-live="polite"></div>
-  <div class="foot">All four policies run together so you can compare them. A live run takes about 15 seconds. Until you run one, the console shows averages from the saved 3-run experiment set.</div>
+  <div class="foot">All four policies run together so you can compare them. A live run takes 10 to 40 seconds and is shorter than the saved runs, so its numbers differ slightly. Until you run one, the console shows averages from the saved 3-run experiment set.</div>
 </aside>
 
 <main>
@@ -381,7 +381,7 @@ function renderSock(){
 }
 async function runSock(){
   const b=$("#sockRun");b.disabled=true;$("#sockSt").textContent="Running, about 20 seconds...";
-  try{const r=await fetch("/api/socket");S.sock=await r.json();if(S.sock.error)throw new Error(S.sock.error)}
+  try{const r=await fetch("/api/sockettest");S.sock=await r.json();if(S.sock.error)throw new Error(S.sock.error)}
   catch(e){S.sock=null;$("#sockSt").textContent="The socket test failed: "+e.message;b.disabled=false;return}
   renderSock();
 }
@@ -408,7 +408,7 @@ function renderDesign(){
 function refresh(){
   const f=$("#fail").checked,red=$("#red").checked;
   $("#title").textContent=`${SCN[S.sc]}: ${POL[S.pol]}`+(f?(red?", core link cut":", core link cut, single core"):"");
-  $("#sub").textContent=f?"A core link fails 8 seconds in and is repaired at 20 seconds. Availability is the share of heartbeat messages that got through.":
+  $("#sub").textContent=f?"A core link fails part-way through the run and is repaired later. Availability is the share of heartbeat messages that got through.":
     S.sc==="normal"?"A typical day: imaging and backup use about a third of the shared link.":
     S.sc==="high"?"Imaging, backup and video traffic offer more than the shared link can carry.":"A 10 Mbps link serves the whole server room, ten times tighter than normal.";
   const isLive=S.live&&S.liveKey===key();
@@ -425,13 +425,16 @@ $$(".tabs button").forEach(b=>b.onclick=()=>{$$(".tabs button").forEach(x=>x.set
   $$(".tp").forEach(p=>p.classList.toggle("on",p.id==="t-"+b.dataset.t));if(b.dataset.t==="sck")renderSock()});
 $("#run").onclick=async()=>{
   if(S.busy)return;S.busy=true;const b=$("#run");b.disabled=true;b.textContent="Simulating...";
-  $("#stat").textContent=$("#fail").checked?"Running four 30-second scenarios in parallel...":"Running four 12-second scenarios in parallel...";
-  const k=key();
+  $("#stat").textContent=$("#fail").checked?"Running four failure scenarios in parallel (up to 40 seconds)...":"Running four scenarios in parallel (about 15 seconds)...";
+  const k=key(), seed=Math.floor(Math.random()*900+1);
+  const one=async d=>{
+    const r=await fetch(`/api/run?disc=${encodeURIComponent(d)}&sc=${S.sc}&fail=${$("#fail").checked?1:0}&redundant=${$("#red").checked?1:0}&seed=${seed}`);
+    const j=await r.json().catch(()=>({error:"the server sent an unreadable reply (it may have timed out)"}));
+    if(j.error)throw new Error(d+": "+j.error);return j};
   try{
-    const r=await fetch(`/api/run?sc=${S.sc}&fail=${$("#fail").checked?1:0}&redundant=${$("#red").checked?1:0}&seed=${Math.floor(Math.random()*900+1)}`);
-    const j=await r.json();if(j.error)throw new Error(j.error);
-    S.live=j;S.liveKey=k;$("#stat").textContent="Finished. Showing this live run.";
-  }catch(e){$("#stat").textContent="The simulation failed: "+e.message}
+    S.live=await Promise.all(Object.keys(POL).map(one));S.liveKey=k;
+    $("#stat").textContent="Finished. Showing this live run.";
+  }catch(e){$("#stat").textContent="The simulation failed. "+e.message}
   b.disabled=false;b.textContent="Run live simulation";S.busy=false;refresh();
 };
 (async function init(){
@@ -441,7 +444,7 @@ $("#run").onclick=async()=>{
   if(h.get("pol")){S.pol=h.get("pol");$$("#segPol button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.pol))}
   if(h.get("fail")==="1")$("#fail").checked=true;
   if(h.get("red")==="0")$("#red").checked=false;
-  try{S.cache=await (await fetch("/api/cached")).json()}catch(e){S.cache={scenario:[],sweep:[],failure:[],socket:[]}}
+  try{S.cache=await (await fetch("/cached.json")).json()}catch(e){S.cache={scenario:[],sweep:[],failure:[],socket:[]}}
   refresh();renderSock();
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){S.paused=true;$("#pause").textContent="Resume"}
   requestAnimationFrame(frame);
