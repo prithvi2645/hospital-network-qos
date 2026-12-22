@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+app.log
+app.err
+figures/ui_check.png
+figures/ui_fail.png

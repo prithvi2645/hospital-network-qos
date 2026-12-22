@@ -1,0 +1,7 @@
+mode,cls,sent,answered,delivery_pct,mean_ms,p95_ms
+fifo,critical,1200,740,61.7,1711.2,3250.5
+fifo,medium,480,295,61.5,1748.0,3304.1
+fifo,bulk,526,316,60.1,1735.9,3249.8
+priority,critical,1192,1192,100.0,11.9,23.2
+priority,medium,474,474,100.0,40.7,99.7
+priority,bulk,522,126,24.1,5079.1,5697.1
