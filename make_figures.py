@@ -23,28 +23,33 @@ def topology():
     def line(a, b, **k):
         ax.plot([a[0], b[0]], [a[1], b[1]], zorder=1, **k)
 
-    ax.text(6.5, 8.4, "Proposed small-hospital network: dual core, one VLAN per department, QoS on every port",
+    ax.text(6.5, 8.4, "Proposed small-hospital network: dual core, dual server-farm switches, one VLAN per department, QoS on every port",
             ha="center", fontsize=12, weight="bold")
-    # servers (top)
+    # servers (top), each dual-homed (NIC teaming) to both server-farm switches
     servers = ["ALARM\n(monitor alerts)", "EHR\n(patient records)", "LIS\n(lab / pharmacy)", "PACS\n(imaging)", "BACKUP\n+ CCTV store"]
-    srv = (6.5, 6.6)
+    s1, s2 = (4.9, 6.6), (8.1, 6.6)
     for i, s in enumerate(servers):
         x = 2.2 + i * 2.15
         box(x, 7.7, 1.8, 0.7, s, "#fff3d9", fs=8)
-        line((x, 7.35), (srv[0] + (x - 6.5) * 0.25, 6.95), color="#999", lw=1.2)
-    box(*srv, 4.0, 0.6, "SRV server-farm switch   VLAN100  10.10.100.0/28", "#fdebc8", fs=8, bold=True)
+        line((x - 0.1, 7.35), (s1[0] + (x - 6.5) * 0.18, 6.9), color="#999", lw=1.2)
+        line((x + 0.1, 7.35), (s2[0] + (x - 6.5) * 0.18, 6.9), color="#bbb", lw=1.0, ls="--")
+    box(*s1, 2.5, 0.6, "SRV1 server-farm switch\nVLAN100  10.10.100.0/28", "#fdebc8", fs=8, bold=True)
+    box(*s2, 2.5, 0.6, "SRV2 server-farm switch\nstandby, same VLAN", "#fdf3df", fs=8, bold=True)
+    line((6.15, 6.6), (6.85, 6.6), color="#d35400", lw=2)
     # cores
     c1, c2 = (4.4, 4.9), (8.6, 4.9)
     box(*c1, 2.5, 0.75, "C1  core L3 switch\nOSPF area 0, primary", "#cfe3f7", bold=True)
     box(*c2, 2.5, 0.75, "C2  core L3 switch\nOSPF area 0, standby", "#e6f0fa", bold=True)
     line((5.65, 4.9), (7.35, 4.9), color="#1f6fb2", lw=3)
     ax.text(6.5, 5.02, "C1-C2  1 Gbps", ha="center", fontsize=8, color="#1f6fb2")
-    line((c1[0], 5.28), (5.4, 6.3), color="#d35400", lw=3.2)
-    line((c2[0], 5.28), (7.6, 6.3), color="#d35400", lw=3.2, ls="--")
-    ax.text(4.35, 5.85, "C1-SRV 100 Mbps\n(bottleneck, primary)", fontsize=8, color="#d35400", ha="right")
-    ax.text(8.65, 5.85, "C2-SRV 100 Mbps\n(standby)", fontsize=8, color="#d35400", ha="left")
-    ax.text(2.9, 5.35, "failure test:\nC1-SRV link cut", fontsize=8, color="#c0392b", ha="center")
-    ax.annotate("", xy=(4.95, 5.75), xytext=(3.4, 5.4), arrowprops=dict(arrowstyle="->", color="#c0392b"))
+    line((c1[0], 5.28), (s1[0], 6.3), color="#d35400", lw=3.2)                    # primary
+    line((c2[0], 5.28), (s2[0], 6.3), color="#d35400", lw=2.2, ls="--")           # standby
+    line((c1[0] + 0.3, 5.28), (s2[0] - 0.5, 6.3), color="#e59866", lw=1.4, ls="--")
+    line((c2[0] - 0.3, 5.28), (s1[0] + 0.5, 6.3), color="#e59866", lw=1.4, ls="--")
+    ax.text(4.3, 5.85, "C1-SRV1 100 Mbps\n(bottleneck, primary)", fontsize=8, color="#d35400", ha="right")
+    ax.text(8.75, 5.85, "core-to-server-farm\nstandby links 100 Mbps", fontsize=8, color="#d35400", ha="left")
+    ax.text(6.5, 6.68, "1 Gbps", fontsize=7, color="#d35400", ha="center")
+    ax.text(1.6, 5.75, "failure tests:\nC1-SRV1 link cut,\nC1 switch down,\nSRV1 switch down", fontsize=8, color="#c0392b", ha="center")
     # firewall
     box(11.8, 4.9, 1.7, 0.75, "Firewall /\nISP router\n(not simulated)", "#eeeeee", fs=8)
     line((9.85, 4.9), (10.95, 4.9), color="#555", lw=2)
@@ -114,16 +119,25 @@ def failure():
     f = pd.read_csv(os.path.join(R, "failure.csv"))
     f = f[f.disc == "PQ"]
     names = list(f.topology)
-    short = [n.replace(", ", "\n") for n in names]
-    fig, axs = plt.subplots(1, 2, figsize=(11, 4))
-    axs[0].bar(short, f.avail, color=["#c0392b", "#2e9e6b", "#e6a23c"])
+    label = {"single-core": "Single core\n(core link cut)",
+             "dual-core, BFD detection (50 ms x 3)": "Dual core, BFD\n(core link cut)",
+             "dual-core, OSPF timers (1 s / 4 s)": "Dual core, OSPF\n1 s / 4 s timers\n(core link cut)",
+             "dual-core, core switch C1 fails (BFD)": "Dual core, BFD\n(C1 switch fails)",
+             "one server-farm switch, it fails": "One server-farm\nswitch\n(it fails)",
+             "two server-farm switches, SRV1 fails (BFD)": "Two server-farm\nswitches\n(SRV1 fails)"}
+    short = [label.get(n, n.replace(", ", "\n")) for n in names]
+    # red = a single point of failure was hit, green = redundancy with fast detection, amber = slow timers
+    cols = ["#c0392b" if ("single" in n or n.startswith("one")) else "#e6a23c" if "OSPF" in n else "#2e9e6b"
+            for n in names]
+    fig, axs = plt.subplots(1, 2, figsize=(14, 4.8))
+    axs[0].bar(short, f.avail, color=cols)
     axs[0].set_ylabel("Measured availability in 27 s test window (%)"); axs[0].set_ylim(0, 105)
     for i, v in enumerate(f.avail): axs[0].text(i, v + 1, f"{v:.1f}%", ha="center")
-    axs[1].bar(short, f.recovery_s, color=["#c0392b", "#2e9e6b", "#e6a23c"])
+    axs[1].bar(short, f.recovery_s, color=cols)
     axs[1].set_ylabel("Network recovery time (s)")
     for i, v in enumerate(f.recovery_s): axs[1].text(i, v + .1, f"{v:.2f} s", ha="center")
-    for a in axs: a.tick_params(axis="x", labelsize=8)
-    fig.suptitle("Core-link failure at t=8 s, repaired at t=20 s (PQ policy, congested)", fontsize=11)
+    for a in axs: a.tick_params(axis="x", labelsize=7.5)
+    fig.suptitle("Failure at t=8 s, repaired at t=20 s (PQ policy, congested)", fontsize=11)
     fig.tight_layout(); fig.savefig(os.path.join(F, "fig_failure.png"), dpi=160); plt.close(fig)
 
 

@@ -33,9 +33,12 @@ def main():
         for d in DISCS:
             for s in (1, 2):
                 jobs.append(("sweep", dict(qkind=d, scenario="sweep", seed=s, udp_frac=f)))
-    topo = {"single-core": dict(redundant=False, conv=0.25),
-            "dual-core, OSPF tuned (0.25 s)": dict(redundant=True, conv=0.25),
-            "dual-core, OSPF default-ish (3 s)": dict(redundant=True, conv=3.0)}
+    topo = {"single-core": dict(redundant=False, detect="bfd"),
+            "dual-core, BFD detection (50 ms x 3)": dict(redundant=True, detect="bfd"),
+            "dual-core, OSPF timers (1 s / 4 s)": dict(redundant=True, detect="ospf-fast"),
+            "dual-core, core switch C1 fails (BFD)": dict(redundant=True, detect="bfd", fail_what="core"),
+            "one server-farm switch, it fails": dict(redundant=True, dual_srv=False, detect="bfd", fail_what="srv"),
+            "two server-farm switches, SRV1 fails (BFD)": dict(redundant=True, detect="bfd", fail_what="srv")}
     for tname, tk in topo.items():
         for d in ("FIFO", "PQ"):
             for s in (1, 2):
@@ -50,7 +53,8 @@ def main():
     print()
 
     keys = ["crit_delivery", "crit_delay_ms", "crit_p99_ms", "crit_deadline", "loss_all", "loss_crit",
-            "loss_med", "loss_bulk", "avail", "crit_resp_ms", "crit_resp_p95_ms", "crit_tx_success",
+            "loss_med", "loss_bulk", "avail", "hb_delivery", "crit_resp_ms", "crit_resp_ok_ms",
+            "crit_resp_p95_ms", "crit_tx_success",
             "med_resp_ms", "bulk_resp_ms", "throughput_mbps", "bulk_tput_mbps", "util_pct",
             "file_time_s", "recovery_s"]
     agg = {"scenario": [], "sweep": [], "failure": []}
@@ -58,7 +62,7 @@ def main():
     for kind, kw, r in res:
         gk = (kind, kw["qkind"], kw["scenario"], kw.get("udp_frac"),)
         if kind.startswith("failure"):
-            gk += (kw["redundant"], kw["conv"])
+            gk += (kind,)
         groups.setdefault(gk, (kind, kw, []))[2].append(r)
     for gk, (kind, kw, rows) in groups.items():
         m = mean_rows(rows, keys)

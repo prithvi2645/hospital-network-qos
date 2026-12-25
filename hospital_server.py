@@ -40,7 +40,10 @@ class HospitalServer:
     def _recvn(self, c, n):
         buf = b""
         while len(buf) < n:
-            d = c.recv(n - len(buf))
+            try:
+                d = c.recv(n - len(buf))
+            except OSError:              # client closed or reset the connection
+                return None
             if not d:
                 return None
             buf += d

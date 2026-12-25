@@ -4,7 +4,7 @@ Small-hospital network simulator (packet-level, discrete-event).
 Problem 4 (Computer Networks): design a network for a small hospital that gives
 priority to critical data during congestion.
 
-Models: dual-core redundant topology, per-port queue disciplines
+Models: dual-core topology with dual server-farm switches, per-port queue disciplines
 (FIFO / strict Priority / WFQ-DRR / Priority+WRED), UDP alarm streams,
 request/response apps with retransmission, simplified TCP (slow-start + AIMD)
 bulk transfers, OSPF-like shortest-path routing with link-failure reconvergence.
@@ -256,20 +256,85 @@ class Link:
         self.busy = False
 
 
+class Adjacency:
+    """OSPF/BFD-style neighbour liveness on one physical link.
+
+    Each side sends a hello every `hello` s. A neighbour is declared dead when no hello has
+    arrived for `dead` s; it is declared alive again on the first hello after a repair. Either
+    change triggers an SPF run. Routing therefore only learns about a failure through missed
+    hellos, so the outage length is an outcome of the timers, not a fixed input.
+    Hellos are control-plane traffic (DSCP CS6) and are assumed never to be delayed by data queues.
+    """
+
+    def __init__(self, sim, net, a, b, prop):
+        self.sim, self.net, self.a, self.b, self.prop = sim, net, a, b, prop
+        self.up = True                  # what routing believes
+        self.last = 0.0                 # arrival time of the newest hello
+        sim.at(sim.rng.random() * net.hello, self.tick)
+
+    def tick(self):
+        s = self.sim
+        if self.net.links[(self.a, self.b)].up:
+            s.after(self.prop, self.hello_rx)
+        s.after(self.net.hello, self.tick)
+
+    def hello_rx(self):
+        s = self.sim
+        if not self.net.links[(self.a, self.b)].up:
+            return
+        self.last = s.now
+        if not self.up:
+            self.up = True
+            self.net.schedule_spf()
+        s.after(self.net.dead, self.dead_check, self.last)
+
+    def dead_check(self, stamp):
+        if self.up and self.last == stamp:
+            self.up = False
+            self.net.schedule_spf()
+
+
 class Network:
-    def __init__(self, sim):
+    def __init__(self, sim, hello=0.05, dead=0.15, spf=0.05):
         self.sim = sim
         self.links = {}          # (a,b) -> Link
         self.adj = {}            # a -> {b: cost}
         self.routes = {}
+        self.hello, self.dead, self.spf = hello, dead, spf
+        self.adjs = {}           # (a,b) and (b,a) -> shared Adjacency
+        self.spf_pending = False
 
     def add(self, a, b, bw, prop, qkind, cost):
         for x, y in ((a, b), (b, a)):
             self.links[(x, y)] = Link(self.sim, self, x, y, bw, prop, qkind)
             self.adj.setdefault(x, {})[y] = cost
+        adj = Adjacency(self.sim, self, a, b, prop)
+        self.adjs[(a, b)] = self.adjs[(b, a)] = adj
+
+    def schedule_spf(self):
+        """LSA flooding + SPF run; several changes at once (a switch dying) share one run."""
+        if not self.spf_pending:
+            self.spf_pending = True
+            self.sim.after(self.spf, self._spf)
+
+    def _spf(self):
+        self.spf_pending = False
+        self.compute_routes()
+
+    def reachable(self, a, b):
+        """True if the installed forwarding path from a to b exists and every hop is physically up."""
+        node = a
+        for _ in range(len(self.adj)):
+            if node == b:
+                return True
+            nh = self.routes.get(node, {}).get(b)
+            if nh is None or not self.links[(node, nh)].up:
+                return False
+            node = nh
+        return False
 
     def compute_routes(self):
-        """Dijkstra from every node over links that are currently up."""
+        """Dijkstra from every node over adjacencies that routing currently believes are up."""
         routes = {}
         for s in self.adj:
             dist = {s: 0}
@@ -280,7 +345,7 @@ class Network:
                 if d > dist.get(u, 1e18):
                     continue
                 for v, c in self.adj[u].items():
-                    if not self.links[(u, v)].up:
+                    if not self.adjs[(u, v)].up:
                         continue
                     nd = d + c
                     if nd < dist.get(v, 1e18):
@@ -310,6 +375,11 @@ class Network:
             if k in self.links:
                 (self.links[k].repair if up else self.links[k].fail)()
 
+    def set_node(self, n, up):
+        """Whole switch fails or comes back: every link attached to it goes down or up."""
+        for b in list(self.adj.get(n, {})):
+            self.set_link(n, b, up)
+
 
 # ------------------------------------------------------------------------- applications
 class Stats:
@@ -323,6 +393,8 @@ class Stats:
         self.tx_all = 0
         self.bytes = 0
         self.files = []
+        self.txs = []              # measured request/response transactions (dicts)
+        self.giveup = None         # seconds after which a client abandons a transaction
 
 
 class UDPStream:
@@ -361,6 +433,8 @@ class ReqResp:
         self.rate, self.req_b, self.resp_b, self.cls, self.st = rate, req_b, resp_b, cls, stats
         self.timeout, self.tries = timeout, tries
         self.npk = max(1, -(-resp_b // 1500))
+        # attempts at 0, t, 3t, ...; the client gives up when the last attempt times out
+        stats.giveup = timeout * tries * (tries + 1) / 2
         sim.at(sim.rng.expovariate(rate), self.new_tx)
 
     def new_tx(self):
@@ -370,6 +444,7 @@ class ReqResp:
         tx = {"t0": s.now, "got": set(), "done": False, "try": 0, "meas": s.measuring()}
         if tx["meas"]:
             self.st.tx_all += 1
+            self.st.txs.append(tx)
         self.attempt(tx)
         s.after(s.rng.expovariate(self.rate), self.new_tx)
 
@@ -403,6 +478,7 @@ class ReqResp:
             if tx["meas"]:
                 self.st.tx_ok += 1
                 rt = self.sim.now - tx["t0"]
+                tx["rt"] = rt
                 self.st.rt.append(rt)
                 self.st.recv_times.append((tx["t0"], rt))
 
@@ -418,6 +494,7 @@ class TCPBulk:
         self.srtt = None
         self.rttvar = 0.0
         self.rto = 0.2
+        self.fid = 0
         sim.at(sim.rng.random() * 0.2, self.new_file)
 
     def new_file(self):
@@ -426,6 +503,8 @@ class TCPBulk:
             return
         self.t_start = s.now
         self.meas = s.measuring()
+        self.fid += 1
+        self.rcvd = set()       # receiver side: segments of this file already delivered
         self.cwnd, self.ssth = 4.0, 64.0
         self.next = 0
         self.retx = deque()
@@ -449,19 +528,24 @@ class TCPBulk:
         s = self.sim
         tok = (self.infl[seq][1] + 1) if seq in self.infl else 0
         self.infl[seq] = [s.now, tok, is_retx]
-        p = Packet(s, self.snd, self.rcv, self.MSS, BULK, self.on_data, seq)
+        p = Packet(s, self.snd, self.rcv, self.MSS, BULK, self.on_data, (self.fid, seq))
         self.net.send(p)
-        s.after(self.rto, self.timeout, seq, tok)
+        s.after(self.rto, self.timeout, self.fid, seq, tok)
 
     def on_data(self, p):
-        seq = p.info
-        if p.meas:
-            self.st.bytes += p.size
-        a = Packet(self.sim, self.rcv, self.snd, 64, BULK, self.on_ack, seq)
+        fid, seq = p.info
+        if fid != self.fid:
+            return              # straggler from a finished file
+        if p.meas and seq not in self.rcvd:
+            self.st.bytes += p.size     # goodput: count each segment once
+        self.rcvd.add(seq)
+        a = Packet(self.sim, self.rcv, self.snd, 64, BULK, self.on_ack, (fid, seq))
         self.net.send(a)
 
     def on_ack(self, p):
-        seq = p.info
+        fid, seq = p.info
+        if fid != self.fid:
+            return              # late ACK for an earlier file must not ack this one
         ent = self.infl.pop(seq, None)
         if ent is None or seq in self.acked:
             return
@@ -486,7 +570,9 @@ class TCPBulk:
             return
         self.pump()
 
-    def timeout(self, seq, tok):
+    def timeout(self, fid, seq, tok):
+        if fid != self.fid:
+            return
         ent = self.infl.get(seq)
         if ent is None or ent[1] != tok or seq in self.acked:
             return
@@ -505,9 +591,25 @@ class TCPBulk:
 DEPTS = ["ER", "ICU", "RAD", "LAB", "PHA", "ADM"]
 
 
-def build(sim, qkind, B, redundant=True, conv=0.25, fail=None):
-    """Hospital topology. B = server-farm link rate (bps); uplinks/core are 10x B."""
-    net = Network(sim)
+DETECT = {   # failure-detection timer presets: hello interval, dead interval, SPF/flooding delay (s)
+    "bfd": dict(hello=0.05, dead=0.15, spf=0.05),     # BFD-style 50 ms x 3
+    "ospf-fast": dict(hello=1.0, dead=4.0, spf=0.2),  # tuned OSPF timers (1 s / 4 s)
+}
+SERVERS = ["ALARM", "EHR", "LIS", "PACS", "BACKUP"]
+
+
+def build(sim, qkind, B, redundant=True, detect="bfd", fail=None, fail_what="link", dual_srv=None):
+    """Hospital topology. B = server-farm link rate (bps); uplinks/core are 10x B.
+
+    redundant: dual core (C1 primary, C2 standby) with every access switch dual-homed.
+    dual_srv:  second server-farm switch SRV2 (defaults to `redundant`). Every server is dual-homed
+               (NIC teaming) to SRV and SRV2, and both cores link to both server-farm switches.
+               All standby links carry a higher OSPF cost, so they stay idle until a failure.
+    fail=(t_fail, t_repair); fail_what = "link" cuts C1-SRV, "core" takes switch C1 down,
+    "srv" takes the primary server-farm switch SRV down."""
+    if dual_srv is None:
+        dual_srv = redundant
+    net = Network(sim, **DETECT[detect])
     U = 10 * B
     prop = 50e-6
     pen = 5
@@ -521,16 +623,56 @@ def build(sim, qkind, B, redundant=True, conv=0.25, fail=None):
     if redundant:
         net.add("C1", "C2", U, prop, qkind, cu)
         net.add("C2", "SRV", B, prop, qkind, cb + pen)
-    for srv in ("ALARM", "EHR", "LIS", "PACS", "BACKUP"):
+    for srv in SERVERS:
         net.add("SRV", srv, U, prop, qkind, cu)
+    if dual_srv:
+        if redundant:
+            net.add("C2", "SRV2", B, prop, qkind, cb + pen)
+        net.add("C1", "SRV2", B, prop, qkind, cb + pen)
+        net.add("SRV", "SRV2", U, prop, qkind, cu)          # inter-switch link in the server farm
+        for srv in SERVERS:
+            net.add("SRV2", srv, U, prop, qkind, cu + pen)  # standby server NIC
     net.compute_routes()
     if fail:
         t_f, t_r = fail
-        sim.at(t_f, net.set_link, "C1", "SRV", False)
-        sim.at(t_f + conv, net.compute_routes)           # OSPF detection + SPF
-        sim.at(t_r, net.set_link, "C1", "SRV", True)
-        sim.at(t_r + conv, net.compute_routes)
+        if fail_what == "link":
+            sim.at(t_f, net.set_link, "C1", "SRV", False)
+            sim.at(t_r, net.set_link, "C1", "SRV", True)
+        elif fail_what == "core":
+            sim.at(t_f, net.set_node, "C1", False)
+            sim.at(t_r, net.set_node, "C1", True)
+        elif fail_what == "srv":
+            sim.at(t_f, net.set_node, "SRV", False)
+            sim.at(t_r, net.set_node, "SRV", True)
+        else:
+            raise ValueError(fail_what)
+        # routing reacts only when the adjacencies notice missed / resumed hellos
     return net
+
+
+class Reach:
+    """Samples, every `dt` s of the measurement window, whether each department has a working
+    forwarding path to and from each server. Availability = share of (sample, dept, server) that
+    were reachable both ways. Congestion does not count as downtime; only missing paths do."""
+
+    def __init__(self, sim, net, dt=0.01):
+        self.sim, self.net, self.dt = sim, net, dt
+        self.ok = self.total = 0
+        sim.at(sim.warm, self.sample)
+
+    def sample(self):
+        s = self.sim
+        if s.now >= s.stop_gen:
+            return
+        for d in DEPTS:
+            for v in SERVERS:
+                self.total += 1
+                if self.net.reachable(d, v) and self.net.reachable(v, d):
+                    self.ok += 1
+        s.after(self.dt, self.sample)
+
+    def pct(self):
+        return 100 * self.ok / max(self.total, 1)
 
 
 def traffic(sim, net, B, prof):
@@ -588,6 +730,8 @@ def profile(name, B, udp_frac=None):
         p.update(think=0.5, udp_bps=udp_frac * B)
     else:
         raise ValueError(name)
+    if udp_frac is not None and name != "sweep":   # custom background video load (live console)
+        p["udp_bps"] = udp_frac * B
     return p
 
 
@@ -598,21 +742,40 @@ def percentile(xs, q):
     return xs[min(len(xs) - 1, int(q * len(xs)))]
 
 
-def run(qkind, scenario, seed=1, B=None, udp_frac=None, redundant=True, conv=0.25,
-        fail=None, T=None):
+def response_stats(st):
+    """Response times for a request/response app. Transactions the client abandoned count at the
+    give-up time (the time the clinician actually waited). Transactions still pending when the
+    run ends, before their give-up time, are excluded. Returns (all_mean, ok_mean, p95, success%)."""
+    ok = list(st.rt)
+    failed = [t for t in st.txs if "rt" not in t and t["t0"] + st.giveup <= st.end]
+    every = ok + [st.giveup] * len(failed)
+    n = len(every)
+    return (statistics.mean(every) if every else float("nan"),
+            statistics.mean(ok) if ok else float("nan"),
+            percentile(every, 0.95),
+            100 * len(ok) / n if n else float("nan"))
+
+
+def run(qkind, scenario, seed=1, B=None, udp_frac=None, redundant=True, detect="bfd",
+        fail=None, fail_what="link", dual_srv=None, T=None):
     if B is None:
         B = 10e6 if scenario == "limited" else 100e6
     if T is None:
         T = 30.0 if fail else 12.0
     sim = Sim(T, warmup=2.0, seed=seed)
-    net = build(sim, qkind, B, redundant, conv, fail)
+    net = build(sim, qkind, B, redundant, detect, fail, fail_what, dual_srv)
+    reach = Reach(sim, net)
     st = traffic(sim, net, B, profile(scenario, B, udp_frac))
     sim.run()
+    for x in st.values():
+        x.end = sim.T
 
     dur = sim.stop_gen - sim.warm
     inj, drp = sum(sim.injected), sum(sim.dropped)
     a, pr, e = st["alarm"], st["probe"], st["ehr"]
-    crit_tx = e.tx_all
+    resp, resp_ok, resp_p95, tx_ok = response_stats(e)
+    lp = [st["lis"], st["pha"]]
+    med_n = sum(len(x.rt) for x in lp)
     delivered_bytes = sum(s.bytes for s in st.values())
     ms = lambda v: v * 1000
     out = dict(
@@ -621,15 +784,18 @@ def run(qkind, scenario, seed=1, B=None, udp_frac=None, redundant=True, conv=0.2
         crit_delay_ms=ms(statistics.mean(a.delays)) if a.delays else float("nan"),
         crit_p99_ms=ms(percentile(a.delays, 0.99)),
         crit_deadline=100 * sum(1 for d in a.delays if d <= 0.1) / max(a.sent, 1),
+        # packet loss counts every packet on the wire: data, ACKs, retransmissions, retried requests
         loss_all=100 * drp / max(inj, 1),
         loss_crit=100 * sim.dropped[CRIT] / max(sim.injected[CRIT], 1),
         loss_med=100 * sim.dropped[MED] / max(sim.injected[MED], 1),
         loss_bulk=100 * sim.dropped[BULK] / max(sim.injected[BULK], 1),
-        avail=100 * pr.recv / max(pr.sent, 1),
-        crit_resp_ms=ms(statistics.mean(e.rt)) if e.rt else float("nan"),
-        crit_resp_p95_ms=ms(percentile(e.rt, 0.95)),
-        crit_tx_success=100 * e.tx_ok / max(crit_tx, 1),
-        med_resp_ms=ms(statistics.mean(st["lis"].rt + st["pha"].rt)) if (st["lis"].rt or st["pha"].rt) else float("nan"),
+        avail=reach.pct(),
+        hb_delivery=100 * pr.recv / max(pr.sent, 1),
+        crit_resp_ms=ms(resp),
+        crit_resp_ok_ms=ms(resp_ok),
+        crit_resp_p95_ms=ms(resp_p95),
+        crit_tx_success=tx_ok,
+        med_resp_ms=ms(sum(sum(x.rt) for x in lp) / med_n) if med_n else float("nan"),
         bulk_resp_ms=ms(statistics.mean(st["web"].rt)) if st["web"].rt else float("nan"),
         throughput_mbps=delivered_bytes * 8 / dur / 1e6,
         bulk_tput_mbps=(st["pacs"].bytes + st["backup"].bytes + st["video"].bytes) * 8 / dur / 1e6,

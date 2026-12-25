@@ -12,31 +12,57 @@
   --ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--ui)}
 button,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #1a73e8;outline-offset:2px;border-radius:4px}
-.app{display:grid;grid-template-columns:292px 1fr;min-height:100vh}
+.app{display:grid;grid-template-columns:360px 1fr;min-height:100vh}
 /* ---------- control rail ---------- */
-.rail{background:var(--ink);color:#e7eef2;padding:22px 20px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;overflow:auto}
-.brand{display:flex;gap:12px;align-items:center}
-.mark{width:38px;height:38px;flex:none}
-.brand h1{font:600 17px/1.15 var(--num);margin:0;letter-spacing:.01em}
-.brand p{margin:2px 0 0;font-size:12px;color:#93a8b6}
-.grp h2{font:600 12px/1 var(--ui);color:#93a8b6;margin:0 0 9px;letter-spacing:.02em}
-.seg{display:grid;gap:6px}
-.seg button{all:unset;box-sizing:border-box;cursor:pointer;padding:10px 12px;border:1px solid #2c4150;border-radius:8px;background:#182b38;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.seg button small{color:#93a8b6;font-size:12px}
-.seg button:hover{border-color:#4d6a7d}
-.seg button[aria-pressed=true]{background:#e7f4f3;color:var(--ink);border-color:#e7f4f3}
-.seg button[aria-pressed=true] small{color:var(--ink2)}
-.tog{display:flex;gap:10px;align-items:flex-start;font-size:13px;cursor:pointer}
-.tog input{margin-top:3px;accent-color:var(--care);width:16px;height:16px}
-.tog span small{display:block;color:#93a8b6}
-.run{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:13px;border-radius:9px;background:#19b3a8;color:#04302d;font:600 15px var(--ui)}
-.run:hover{background:#2cc7bb}
-.run[disabled]{background:#3b5362;color:#93a8b6;cursor:progress}
-.stat{font-size:12px;color:#93a8b6;min-height:34px}
-.foot{margin-top:auto;font-size:11.5px;color:#7f95a4;line-height:1.5}
+.rail{background:#f5f9f8;border-right:1px solid var(--line);color:var(--ink);padding:22px 26px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#c5d2d8 transparent}
+.brand{display:flex;gap:12px;align-items:center;padding-bottom:18px}
+.mark{width:34px;height:34px;flex:none}
+.brand h1{font:600 16.5px/1.2 var(--num);margin:0;letter-spacing:.01em}
+.brand p{margin:2px 0 0;font-size:12px;color:var(--mute)}
+.grp{padding:16px 0;border-top:1px solid var(--line)}
+.grp h2{font:600 11.5px/1 var(--ui);color:var(--mute);margin:0 0 10px;letter-spacing:.06em;text-transform:uppercase}
+.grp h2 .n{color:var(--care);margin-right:6px}
+.seg{display:grid;gap:2px}
+.seg button{all:unset;box-sizing:border-box;cursor:pointer;padding:8px 10px;border-radius:8px;display:flex;align-items:center;gap:10px;color:var(--ink);font-size:13.5px}
+.seg button .dot{width:14px;height:14px;border-radius:50%;border:1.5px solid #9fb2bc;flex:none;display:grid;place-items:center;background:#fff}
+.seg button .sw{width:10px;height:10px;border-radius:3px;flex:none}
+.seg button span.l{flex:1}
+.seg button small{color:var(--mute);font-size:12px}
+.seg button:hover{background:#eaf2f1}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:inset 0 0 0 1px #9dcbc6}
+.seg button[aria-pressed=true] .dot{border-color:var(--care)}
+.seg button[aria-pressed=true] .dot::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--care)}
+.seg button[aria-pressed=true] span.l{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{all:unset;cursor:pointer;font-size:12.5px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink2)}
+.chips button:hover{border-color:#9dcbc6}
+.chips button[aria-pressed=true]{background:var(--care);border-color:var(--care);color:#fff;font-weight:600}
+.sub{margin:8px 0 0 42px}.sub>div{font-size:12px;color:var(--mute);margin:0 0 6px}
+.tog{display:flex;gap:10px;align-items:center;font-size:13.5px;cursor:pointer;padding:6px 0}
+.tog input{appearance:none;flex:none;width:32px;height:18px;border-radius:999px;background:#c5d2d8;position:relative;cursor:pointer;margin:0;transition:background .15s}
+.tog input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px #0003}
+.tog input:checked{background:var(--care)}.tog input:checked::after{left:16px}
+.livecard .why{font-size:12.5px;color:var(--ink2);margin:0 0 14px}
+.livecard .why.custom{color:#8a5d00}
+.knob{margin:0 0 14px}
+.knob label{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-bottom:6px}
+.knob label b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.knob input[type=range]{width:100%;accent-color:var(--care);margin:0}
+.run{all:unset;box-sizing:border-box;width:100%;cursor:pointer;text-align:center;padding:11px;border-radius:9px;background:var(--care);color:#fff;font:600 14.5px var(--ui);display:flex;justify-content:center;align-items:center;gap:8px}
+.run:hover{background:var(--care-d)}
+.run[disabled]{background:#9fb3b2;cursor:progress}
+.reset{all:unset;cursor:pointer;font-size:12px;color:var(--care-d);text-decoration:underline;margin-top:8px;display:inline-block}
+.prog{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px}
+.prog span{font-size:11.5px;padding:4px 7px;border-radius:6px;background:#eef3f4;color:var(--mute);display:flex;justify-content:space-between}
+.prog span.run1{background:#e6f3f1;color:var(--care-d)}.prog span.done{background:#e3f2ea;color:var(--ok)}.prog span.err{background:#fbe3e7;color:var(--bad)}
+.stat{font-size:12px;color:var(--ink2);margin-top:8px;min-height:16px}
+.foot{margin-top:auto;padding-top:12px;font-size:11.5px;color:var(--mute);line-height:1.5}
+@keyframes flash{from{box-shadow:0 0 0 3px #0a777255}to{box-shadow:0 0 0 0 #0a777200}}
+.kpi.fresh{animation:flash 1.4s ease-out}
 /* ---------- main ---------- */
 main{padding:22px 28px 40px;min-width:0}
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
@@ -45,6 +71,8 @@ main{padding:22px 28px 40px;min-width:0}
 .src{font-size:12.5px;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink2);display:flex;align-items:center;gap:7px}
 .src i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .src.live i{background:var(--care);box-shadow:0 0 0 3px #0a777233}
+.src.none i{background:var(--med)}
+.src button{all:unset;cursor:pointer;color:var(--care-d);text-decoration:underline;margin-left:4px}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0;border-top:4px solid var(--line)}
 .kpi.pass{border-top-color:var(--ok)}.kpi.fail{border-top-color:var(--bad)}.kpi.info{border-top-color:var(--bulk)}
@@ -91,30 +119,41 @@ svg text{font-family:var(--ui)}
 <div class="app">
 <aside class="rail" aria-label="Simulation controls">
   <div class="brand">
-    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#19b3a8"/><path d="M17 8h6v9h9v6h-9v9h-6v-9H8v-6h9z" fill="#04302d"/><circle cx="31" cy="9" r="3" fill="#fff"/></svg>
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0a7772"/><path d="M17 8h6v9h9v6h-9v9h-6v-9H8v-6h9z" fill="#fff"/></svg>
     <div><h1>Hospital Network Console</h1><p>Priority for critical data under congestion</p></div>
   </div>
-  <div class="grp"><h2>Traffic condition</h2>
+  <section class="grp"><h2><span class="n">1</span>Traffic condition</h2>
     <div class="seg" id="segSc">
-      <button data-v="normal" aria-pressed="false">Normal day <small>100 Mbps, light load</small></button>
-      <button data-v="high" aria-pressed="true">Overload <small>100 Mbps, saturated</small></button>
-      <button data-v="limited" aria-pressed="false">Limited bandwidth <small>10 Mbps</small></button>
-    </div></div>
-  <div class="grp"><h2>Queue policy shown in the network view</h2>
+      <button data-v="normal" aria-pressed="false"><span class="dot"></span><span class="l">Normal day</span><small>light load</small></button>
+      <button data-v="high" aria-pressed="true"><span class="dot"></span><span class="l">Overload</span><small>saturated</small></button>
+      <button data-v="limited" aria-pressed="false"><span class="dot"></span><span class="l">Limited bandwidth</span><small>10 Mbps</small></button>
+    </div></section>
+  <section class="grp"><h2><span class="n">2</span>Queue policy</h2>
     <div class="seg" id="segPol">
-      <button data-v="FIFO" aria-pressed="false">FIFO <small>no priority</small></button>
-      <button data-v="PQ" aria-pressed="true">Strict priority <small>critical first</small></button>
-      <button data-v="WFQ" aria-pressed="false">Weighted fair <small>50 / 30 / 20</small></button>
-      <button data-v="PQ+WRED" aria-pressed="false">Priority + RED <small>early bulk drop</small></button>
-    </div></div>
-  <div class="grp"><h2>Resilience test</h2>
-    <label class="tog"><input type="checkbox" id="fail"><span>Cut the core-to-server link<small>Cut part-way through the run, then repaired</small></span></label>
-    <div style="height:10px"></div>
-    <label class="tog"><input type="checkbox" id="red" checked><span>Dual-core design<small>Untick to test a single-core network</small></span></label>
-  </div>
-  <button class="run" id="run">Run live simulation</button>
-  <div class="stat" id="stat" role="status" aria-live="polite"></div>
-  <div class="foot">All four policies run together so you can compare them. A live run takes 10 to 40 seconds and is shorter than the saved runs, so its numbers differ slightly. Until you run one, the console shows averages from the saved 3-run experiment set.</div>
+      <button data-v="FIFO" aria-pressed="false"><span class="sw" style="background:#c0392b"></span><span class="l">FIFO</span><small>no priority</small></button>
+      <button data-v="PQ" aria-pressed="true"><span class="sw" style="background:#1f6fb2"></span><span class="l">Strict priority</span><small>critical first</small></button>
+      <button data-v="WFQ" aria-pressed="false"><span class="sw" style="background:#1e9b6c"></span><span class="l">Weighted fair</span><small>50 / 30 / 20</small></button>
+      <button data-v="PQ+WRED" aria-pressed="false"><span class="sw" style="background:#7c4dbd"></span><span class="l">Priority + RED</span><small>early bulk drop</small></button>
+    </div></section>
+  <section class="grp"><h2><span class="n">3</span>Resilience</h2>
+    <label class="tog" title="Two core switches and two server-farm switches"><input type="checkbox" id="red" checked><span>Redundant design</span></label>
+    <label class="tog" title="Fails at 8 s, repaired at 20 s"><input type="checkbox" id="fail"><span>Inject a failure</span></label>
+    <div class="sub" id="failOpts" hidden>
+      <div>What fails</div>
+      <div class="chips" id="segWhat"><button data-v="link" aria-pressed="true">Core link</button><button data-v="core" aria-pressed="false">Core switch</button><button data-v="srv" aria-pressed="false">Server switch</button></div>
+      <div style="margin-top:10px">Detection</div>
+      <div class="chips" id="segDet"><button data-v="bfd" aria-pressed="true">BFD, 150 ms</button><button data-v="ospf-fast" aria-pressed="false">OSPF, 4 s</button></div>
+    </div></section>
+  <section class="grp livecard"><h2><span class="n">4</span>Live experiment</h2>
+    <p class="why" id="why"></p>
+    <div class="knob"><label for="video">Background video <b id="videoV"></b></label><input type="range" id="video" min="0" max="160" step="5"></div>
+    <div class="knob"><label>Link bandwidth</label><div class="chips" id="segBw"><button data-v="10">10 Mbps</button><button data-v="25">25</button><button data-v="50">50</button><button data-v="100">100</button></div></div>
+    <button class="run" id="run">Run live simulation</button>
+    <button class="reset" id="reset" hidden>Reset to preset</button>
+    <div class="prog" id="prog" hidden></div>
+    <div class="stat" id="stat" role="status" aria-live="polite"></div>
+  </section>
+  <div class="foot">Live runs are shorter than the saved averages, so numbers vary a little. Each run is kept for its settings.</div>
 </aside>
 
 <main>
@@ -153,20 +192,30 @@ const POL={FIFO:"FIFO","PQ":"Strict priority","WFQ":"Weighted fair","PQ+WRED":"P
 const SCN={normal:"Normal day",high:"Overload",limited:"Limited bandwidth"};
 const COL={FIFO:"#c0392b",PQ:"#1f6fb2",WFQ:"#1e9b6c","PQ+WRED":"#7c4dbd"};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const S={sc:"high",pol:"PQ",cache:null,live:null,liveKey:"",sock:null,paused:false,busy:false};
+const S={sc:"high",pol:"PQ",what:"link",det:"bfd",bw:100,video:110,cache:null,runs:{},sock:null,paused:false,busy:false};
+// background video load and link rate that each saved traffic condition uses (see hospital_sim.profile)
+const PRESET={normal:{bw:100,video:5},high:{bw:100,video:110},limited:{bw:10,video:60}};
+const WHAT={link:"core link",core:"core switch C1",srv:"server-farm switch"};
 
 /* ------------------------------------------------------------ data access */
-function rowFor(pol){
-  const fail=$("#fail").checked, red=$("#red").checked;
-  if(S.live && S.liveKey===key()) return S.live.find(r=>r.disc===pol)||null;
-  if(!S.cache) return null;
-  if(fail){
-    const topo=red?"dual-core, OSPF tuned (0.25 s)":"single-core";
-    return S.cache.failure.find(r=>r.disc===pol&&r.topology===topo)||null;
-  }
+const isCustom=()=>S.bw!==PRESET[S.sc].bw||S.video!==PRESET[S.sc].video;
+function key(){const f=$("#fail").checked;
+  return [S.sc,S.bw,S.video,$("#red").checked,f,f?S.what:"",f?S.det:""].join("|")}
+// saved failure experiment that matches the current resilience settings, if there is one
+function savedFailTopo(){
+  const red=$("#red").checked;
+  if(!red) return S.what==="link"&&S.det==="bfd"?"single-core":null;
+  if(S.what==="link") return S.det==="bfd"?"dual-core, BFD detection (50 ms x 3)":"dual-core, OSPF timers (1 s / 4 s)";
+  if(S.det!=="bfd") return null;
+  return S.what==="core"?"dual-core, core switch C1 fails (BFD)":"two server-farm switches, SRV1 fails (BFD)";
+}
+function savedRow(pol){
+  if(!S.cache||isCustom()) return null;
+  if($("#fail").checked){const t=savedFailTopo();return t?S.cache.failure.find(r=>r.disc===pol&&r.topology===t)||null:null}
   return S.cache.scenario.find(r=>r.scenario===S.sc&&r.disc===pol)||null;
 }
-function key(){return [S.sc,$("#fail").checked,$("#red").checked].join("|")}
+const liveRun=()=>S.runs[key()]&&!S.runs[key()].hidden?S.runs[key()]:null;
+function rowFor(pol){const L=liveRun();return L?L.rows.find(r=>r.disc===pol)||null:savedRow(pol)}
 const num=(x,d=2)=>x==null||x!==x?"n/a":(+x).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 
 /* ------------------------------------------------------------------ KPIs */
@@ -179,7 +228,7 @@ const TARGETS=[
 function renderKpis(){
   const r=rowFor(S.pol), box=$("#kpis");
   box.innerHTML=TARGETS.map(T=>{
-    if(!r) return `<div class="kpi info"><h3>${T.t}</h3><div class="v">n/a</div><div class="s">Run live to measure</div></div>`;
+    if(!r) return `<div class="kpi info"><h3>${T.t}</h3><div class="v">–</div><div class="t">Not simulated yet</div><div class="s">Run live (step 4)</div></div>`;
     const v=r[T.k];
     let pass = T.info? T.okOf(r) : T.ok(v);
     const cls=pass?"pass":"fail";
@@ -204,24 +253,37 @@ function drawTopo(){
   const fail=$("#fail").checked, red=$("#red").checked;
   // links
   const L=(a,b,w,c,dash,id)=>{const e=el("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:c,"stroke-width":w,"stroke-dasharray":dash||"","stroke-linecap":"round"});if(id)LINKS[id]=e;return e};
-  SRVS.forEach(s=>L([s.x,64],[500+(s.x-500)*.3,130],1.6,"#9fb0ba"));
+  SRVS.forEach(s=>{
+    if(red){L([s.x,64],[405+(s.x-500)*.2,130],1.6,"#9fb0ba");L([s.x,64],[595+(s.x-500)*.2,130],1.3,"#c9d3d9","4 4");}
+    else L([s.x,64],[500+(s.x-500)*.3,130],1.6,"#9fb0ba");
+  });
   DEPT.forEach(d=>{
     L([d.x,413],[290+(d.x-500)*.15,296],1.6,"#7f9aae");
     if(red)L([d.x,413],[710+(d.x-500)*.15,296],1.4,"#b7c7d1","5 5");
   });
+  const linkCut=fail&&S.what==="link", coreDown=fail&&S.what==="core", srvDown=fail&&S.what==="srv";
+  const viaC2=red&&(linkCut||coreDown);
   L([390,270],[610,270],red?3:0,"#5f93bf");
-  const bn=L([290,245],[400,170],5,"#0a7772",fail?"2 8":"",null);
-  if(red) L([710,245],[600,170],5,fail?"#0a7772":"#9ed3cf",fail?"":"7 6");
-  if(fail){bn.setAttribute("stroke","#d12f48");
+  const bn=L([290,245],[400,170],5,coreDown||srvDown?"#c5ced4":"#0a7772",linkCut?"2 8":"",null);
+  if(red) L([710,245],[600,170],5,viaC2?"#0a7772":"#9ed3cf",viaC2?"":"7 6");
+  if(red) L([330,245],[560,170],2.5,srvDown?"#0a7772":"#cfd8dd",srvDown?"":"4 4");
+  if(linkCut){bn.setAttribute("stroke","#d12f48");
     el("text",{x:372,y:226,fill:"#b3243b","font-size":12,"font-weight":700,"text-anchor":"start"},null,"Link cut");
     const x=el("g",{});el("path",{d:"M338 196l14 14m0-14l-14 14",stroke:"#d12f48","stroke-width":4,"stroke-linecap":"round"},x);}
-  else el("text",{x:372,y:226,fill:"#075a56","font-size":11.5,"font-weight":600,"text-anchor":"start"},null,"Shared link to servers");
-  if(red) el("text",{x:680,y:196,fill:"#5d7a79","font-size":11.5,"text-anchor":"start"},null,"Standby path");
+  else if(!fail) el("text",{x:372,y:226,fill:"#075a56","font-size":11.5,"font-weight":600,"text-anchor":"start"},null,"Shared link to servers");
+  if(red&&!srvDown) el("text",{x:680,y:196,fill:"#5d7a79","font-size":11.5,"text-anchor":"start"},null,viaC2?"Traffic rerouted":"Standby path");
+  if(srvDown&&red) el("text",{x:462,y:222,fill:"#5d7a79","font-size":11.5,"text-anchor":"start"},null,"Rerouted to switch 2");
   // nodes
   SRVS.forEach(s=>box(s.x,40,150,44,"#fff4da","#e0c88a",[s.n]));
-  box(500,150,300,40,"#fde9c4","#dcb865",["Server-farm switch"]);
+  if(red){box(408,150,176,40,"#fde9c4","#dcb865",["Server-farm switch 1"]);
+    box(592,150,176,40,"#fdf3df","#e3cf9c",["Server-farm switch 2","standby"]);}
+  else box(500,150,300,40,"#fde9c4","#dcb865",["Server-farm switch"]);
   box(C1[0],C1[1],190,50,"#d8e9f8","#7fa8cc",["Core switch 1","primary path"]);
   box(C2[0],C2[1],190,50,red?"#e8f1f9":"#eceff1",red?"#a8c3da":"#c5ced4",red?["Core switch 2","standby path"]:["Core switch 2","not installed"]);
+  const down=(x,y,w,h)=>{el("rect",{x:x-w/2-3,y:y-h/2-3,width:w+6,height:h+6,rx:10,fill:"#d12f4814",stroke:"#d12f48","stroke-width":2.5,"stroke-dasharray":"6 4"});
+    el("text",{x:x+w/2-6,y:y-h/2-8,fill:"#b3243b","font-size":12,"font-weight":700,"text-anchor":"end"},null,"Switch down")};
+  if(coreDown) down(C1[0],C1[1],190,50);
+  if(srvDown) red?down(408,150,176,40):down(500,150,300,40);
   DEPT.forEach(d=>box(d.x,440,140,54,d.id==="ER"||d.id==="ICU"?"#fbe3e7":d.id==="RAD"||d.id==="ADM"?"#e4eaee":"#fbefcf","#b9c6ce",[d.n,"access switch"]));
   // queue gauge near bottleneck
   const gx=40,gy=162;
@@ -242,11 +304,15 @@ let stats={sent:[0,0,0],lost:[0,0,0]};
 function route(srcIdx,dst){
   const fail=$("#fail").checked, red=$("#red").checked;
   const d=DEPT.find(x=>x.id===srcIdx), s=SRVS.find(x=>x.id===dst);
-  const viaC2 = fail && red;
-  const core = viaC2?C2:C1, cx=core[0]+(d.x-500)*.15;
-  const exit = viaC2?[600,170]:[400,170];
-  const pts=[[d.x,413],[cx,296],[core[0],245],exit,[500+(s.x-500)*.3,130],[s.x,64]];
-  return {pts,cut:fail&&!red};
+  const linkCut=fail&&S.what==="link", coreDown=fail&&S.what==="core", srvDown=fail&&S.what==="srv";
+  let core=C1, exit=[400,170], sx=red?405+(s.x-500)*.2:500+(s.x-500)*.3, cutSeg=-1;
+  if(red){
+    if(linkCut||coreDown){core=C2;exit=[600,170];sx=595+(s.x-500)*.2}
+    else if(srvDown){exit=[560,170];sx=595+(s.x-500)*.2}
+  } else if(fail) cutSeg=coreDown?0:linkCut?1:2;   // where packets die without redundancy
+  const cx=core[0]+(d.x-500)*.15;
+  const pts=[[d.x,413],[cx,296],[core[0],245],exit,[sx,130],[s.x,64]];
+  return {pts,cutSeg};
 }
 const FLOWS=[ // class, src, dst, weight
  [0,"ER","ALARM",3],[0,"ICU","ALARM",3],[0,"ER","EHR",1],[0,"ICU","EHR",1],
@@ -258,7 +324,7 @@ function spawn(cls){
   const rt=route(f[1],f[2]);
   const g=el("circle",{r:cls===0?4:cls===1?3.4:3,fill:["#d12f48","#c98a00","#6b7f90"][cls],opacity:.95});
   if(cls===0)g.setAttribute("stroke","#fff"),g.setAttribute("stroke-width",1.2);
-  pk.push({g,cls,pts:rt.pts,cut:rt.cut,seg:0,t:0,dead:0,drop:null});
+  pk.push({g,cls,pts:rt.pts,cutSeg:rt.cutSeg,seg:0,t:0,dead:0,drop:null});
   stats.sent[cls]++;
 }
 function rates(){
@@ -294,7 +360,7 @@ function frame(ts){
     const m=inBn?M[p.cls]:1;
     if(inBn)q[p.cls]++;
     p.t+=SPEED[p.cls]*m*dt/len;
-    if(p.seg===1&&p.cut&&p.t>.9){p.dead=.001;stats.lost[p.cls]++;continue}
+    if(p.seg===p.cutSeg&&p.t>.9){p.dead=.001;stats.lost[p.cls]++;continue}
     if(p.t>=1){
       if(p.seg===2){ // leaving shared link: decide loss
         if(Math.random()<DP[p.cls]){p.dead=.001;p.g.setAttribute("fill","#12202b");stats.lost[p.cls]++;continue}
@@ -345,7 +411,7 @@ const legendHtml=()=>`<div class="legend" style="margin-bottom:8px">${Object.key
 /* --------------------------------------------------------------- tabs */
 function renderCompare(){
   const rows=Object.keys(POL).map(d=>({disc:d,...(rowFor(d)||{})}));
-  if(rows.every(r=>r.crit_delivery==null)){$("#t-cmp").innerHTML=`<p class="note">No saved result for this combination. Press <b>Run live simulation</b>.</p>`;return}
+  if(rows.every(r=>r.crit_delivery==null)){$("#t-cmp").innerHTML=`<p class="note">These settings have not been simulated yet. Press <b>Run these settings</b> in the sidebar (step 4).</p>`;return}
   const ch=(t,sub,k,o)=>`<div class="ch"><h4>${t}</h4><p>${sub}</p>${barChart(rows,k,o)}</div>`;
   $("#t-cmp").innerHTML=`<div class="grid2">
    ${ch("Critical-message delivery ratio","Higher is better","crit_delivery",{unit:"%"})}
@@ -359,6 +425,7 @@ function renderCompare(){
 function insight(rows){
   const f=rows.find(r=>r.disc==="FIFO"),p=rows.find(r=>r.disc==="PQ");
   if(!f||!p||f.crit_delivery==null||p.crit_delivery==null)return "Run a live simulation to compare all four policies.";
+  if($("#fail").checked) return `With strict priority, availability was ${num(p.avail,2)}%: the share of time departments could reach the servers while the ${WHAT[S.what]} was down. Service came back after ${num(p.recovery_s,2)} s.`;
   if(f.crit_delivery>=99.9&&(f.crit_delay_ms/Math.max(p.crit_delay_ms,.01))<4) return "Under this load the link is not saturated, so every policy delivers all critical messages. Priority still shortens the delay.";
   return `With FIFO, ${num(f.crit_delivery,1)}% of critical messages arrive and they wait ${num(f.crit_delay_ms,1)} ms. Strict priority delivers ${num(p.crit_delivery,1)}% in ${num(p.crit_delay_ms,2)} ms. Bulk traffic absorbs the congestion instead.`;
 }
@@ -373,10 +440,10 @@ function renderSock(){
   const live=!!S.sock;
   const max=Math.max(...rows.map(r=>r.mean_ms||0),1);
   $("#t-sck").innerHTML=`<p style="margin-top:0;color:var(--ink2);max-width:75ch">31 real TCP clients (20 alarm monitors, 8 lab terminals, 3 imaging stations) send messages to one hospital server on this computer. The server is overloaded on purpose. In FIFO mode it answers in arrival order. In priority mode it answers critical messages first.</p>
-   <p><button class="btn2" id="sockRun">Run socket test</button> <span id="sockSt" style="color:var(--mute);margin-left:8px">${live?"Live result":"Showing the last saved result. A live test takes about 20 seconds."}</span></p>
-   <table><thead><tr><th>Server mode</th><th>Message class</th><th class="n">Sent</th><th class="n">Answered in test, %</th><th class="n">Mean response, ms</th><th class="n">95th percentile, ms</th><th style="width:26%">Mean response</th></tr></thead><tbody>
-   ${rows.map(r=>`<tr><td>${r.mode==="fifo"?"FIFO":"Priority"}</td><td><span class="pill ${r.cls==="critical"?"c":r.cls==="medium"?"m":"b"}">${r.cls[0].toUpperCase()+r.cls.slice(1)}</span></td><td class="n">${r.sent}</td><td class="n">${num(r.delivery_pct,1)}</td><td class="n">${num(r.mean_ms,1)}</td><td class="n">${num(r.p95_ms,1)}</td><td><div style="background:#eef2f4;border-radius:3px;height:12px"><div style="height:12px;border-radius:3px;width:${Math.max(1,100*(r.mean_ms||0)/max)}%;background:${r.cls==="critical"?"#d12f48":r.cls==="medium"?"#c98a00":"#6b7f90"}"></div></div></td></tr>`).join("")}</tbody></table>
-   <p class="note">"Answered in test" counts replies received before the test closed. Unanswered messages were still queued, not lost.</p>`;
+   <p><button class="btn2" id="sockRun">Run socket test</button> <span id="sockSt" style="color:var(--mute);margin-left:8px">${live?"Live result":"Showing the last saved result. A live test takes about 30 seconds."}</span></p>
+   <table><thead><tr><th>Server mode</th><th>Message class</th><th class="n">Sent</th><th class="n">Answered, %</th><th class="n">On time, %</th><th class="n">Mean response, ms</th><th class="n">95th percentile, ms</th><th style="width:26%">Mean response</th></tr></thead><tbody>
+   ${rows.map(r=>`<tr><td>${r.mode==="fifo"?"FIFO":"Priority"}</td><td><span class="pill ${r.cls==="critical"?"c":r.cls==="medium"?"m":"b"}">${r.cls[0].toUpperCase()+r.cls.slice(1)}</span></td><td class="n">${r.sent}</td><td class="n">${num(r.delivery_pct,1)}</td><td class="n">${num(r.on_time_pct,1)}</td><td class="n">${num(r.mean_ms,1)}</td><td class="n">${num(r.p95_ms,1)}</td><td><div style="background:#eef2f4;border-radius:3px;height:12px"><div style="height:12px;border-radius:3px;width:${Math.max(1,100*(r.mean_ms||0)/max)}%;background:${r.cls==="critical"?"#d12f48":r.cls==="medium"?"#c98a00":"#6b7f90"}"></div></div></td></tr>`).join("")}</tbody></table>
+   <p class="note">The test waits for the server to clear its backlog, so "Answered" is the true delivery ratio. "On time" is the share answered within the class deadline: 100 ms critical, 500 ms medium, 2 s bulk.</p>`;
   $("#sockRun").onclick=runSock;
 }
 async function runSock(){
@@ -399,43 +466,85 @@ function renderDesign(){
   <tr><td><span class="pill m">Medium</span></td><td>Lab and pharmacy</td><td>TCP</td><td>AF31</td></tr>
   <tr><td><span class="pill b">Bulk</span></td><td>Imaging, backup, video, web</td><td>TCP / UDP</td><td>Best effort</td></tr></tbody></table>
   <h4 style="margin:18px 0 8px">Protocols by layer</h4>
-  <table><tbody><tr><th>Data link</th><td>Ethernet, 802.1Q VLAN, 802.1p CoS, RSTP</td></tr><tr><th>Network</th><td>IPv4, OSPF, HSRP/VRRP, DSCP</td></tr>
+  <table><tbody><tr><th>Data link</th><td>Ethernet, 802.1Q VLAN, 802.1p CoS, RSTP</td></tr><tr><th>Network</th><td>IPv4, OSPF with BFD, HSRP/VRRP, DSCP</td></tr>
   <tr><th>Transport</th><td>UDP for alarms (the next sample replaces a lost one); TCP for records and images</td></tr><tr><th>Application</th><td>HL7/FHIR, DICOM, SNMP, DHCP, DNS</td></tr></tbody></table></div></div>
   <p class="note">The full write-up, with prior art, protocol justification and limitations, is in <b>Hospital_Network_Report.docx</b> in the project folder.</p>`;
 }
 
 /* ------------------------------------------------------------ controls */
+function syncControls(){
+  $("#failOpts").hidden=!$("#fail").checked;
+  $$("#segWhat button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.what));
+  $$("#segDet button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.det));
+  $$("#segBw button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v===S.bw));
+  $("#video").value=S.video;$("#videoV").textContent=S.video+"% of link";
+  $("#reset").hidden=!isCustom();
+}
 function refresh(){
   const f=$("#fail").checked,red=$("#red").checked;
-  $("#title").textContent=`${SCN[S.sc]}: ${POL[S.pol]}`+(f?(red?", core link cut":", core link cut, single core"):"");
-  $("#sub").textContent=f?"A core link fails part-way through the run and is repaired later. Availability is the share of heartbeat messages that got through.":
+  syncControls();
+  $("#title").textContent=`${SCN[S.sc]}: ${POL[S.pol]}`+(f?`, ${WHAT[S.what]} fails`+(red?"":" (no redundancy)"):"")+(isCustom()?" (custom load)":"");
+  const L=liveRun(), saved=savedRow(S.pol);
+  $("#sub").textContent=f?`The ${WHAT[S.what]} fails part-way through the run and is repaired later. Availability is the share of time each department could reach the servers.`+(!L&&saved?" Saved failure runs use a moderate load (50% background video); a live run uses the settings in the sidebar.":""):
+    isCustom()?`${S.video}% background video on a ${S.bw} Mbps shared link, with the ${SCN[S.sc].toLowerCase()} imaging and backup mix.`:
     S.sc==="normal"?"A typical day: imaging and backup use about a third of the shared link.":
     S.sc==="high"?"Imaging, backup and video traffic offer more than the shared link can carry.":"A 10 Mbps link serves the whole server room, ten times tighter than normal.";
-  const isLive=S.live&&S.liveKey===key();
-  $("#src").className="src"+(isLive?" live":"");$("#srcT").textContent=isLive?"Live run just now":"Saved results, average of 3 runs";
+  const src=$("#src");
+  if(L){src.className="src live";$("#srcT").innerHTML=`Live run at ${L.at}, seed ${L.seed}`+(saved?` <button id="showSaved">Show saved</button>`:"")}
+  else if(saved){src.className="src";$("#srcT").textContent=f?"Saved results, average of 2 runs":"Saved results, average of 3 runs";
+    if(S.runs[key()]) $("#srcT").innerHTML+=` <button id="showLive">Show live run</button>`}
+  else{src.className="src none";$("#srcT").textContent="Not simulated yet"}
+  if($("#showSaved")) $("#showSaved").onclick=()=>{S.runs[key()].hidden=true;refresh()};
+  if($("#showLive")) $("#showLive").onclick=()=>{S.runs[key()].hidden=false;refresh()};
+  if(!S.busy){
+    const why=$("#why");
+    why.className="why"+(saved||L?"":" custom");
+    why.textContent=L?"Showing your live run. Run again to try a new random seed.":
+      saved?"Change the load or bandwidth to test something new.":
+      "Not simulated yet. A run takes 10 to 40 seconds.";
+    $("#run").textContent=saved||L?"Run again live":"Run these settings";
+  }
   renderKpis();renderCompare();renderSweep();
   drawTopo();
 }
 function seg(id,fn){$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   $$(id+" button").forEach(x=>x.setAttribute("aria-pressed",x===b));fn(b.dataset.v)})}
-seg("#segSc",v=>{S.sc=v;refresh()});seg("#segPol",v=>{S.pol=v;refresh()});
+seg("#segSc",v=>{S.sc=v;Object.assign(S,PRESET[v]);refresh()});seg("#segPol",v=>{S.pol=v;refresh()});
+seg("#segWhat",v=>{S.what=v;refresh()});seg("#segDet",v=>{S.det=v;refresh()});
+seg("#segBw",v=>{S.bw=+v;refresh()});
+$("#video").oninput=e=>{S.video=+e.target.value;$("#videoV").textContent=S.video+"% of link"};
+$("#video").onchange=refresh;
+$("#reset").onclick=()=>{Object.assign(S,PRESET[S.sc]);refresh()};
 $("#fail").onchange=refresh;$("#red").onchange=refresh;
 $("#pause").onclick=e=>{S.paused=!S.paused;e.target.textContent=S.paused?"Resume":"Pause";e.target.setAttribute("aria-pressed",S.paused)};
 $$(".tabs button").forEach(b=>b.onclick=()=>{$$(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
   $$(".tp").forEach(p=>p.classList.toggle("on",p.id==="t-"+b.dataset.t));if(b.dataset.t==="sck")renderSock()});
 $("#run").onclick=async()=>{
   if(S.busy)return;S.busy=true;const b=$("#run");b.disabled=true;b.textContent="Simulating...";
-  $("#stat").textContent=$("#fail").checked?"Running four failure scenarios in parallel (up to 40 seconds)...":"Running four scenarios in parallel (about 15 seconds)...";
-  const k=key(), seed=Math.floor(Math.random()*900+1);
+  const fail=$("#fail").checked, k=key(), seed=Math.floor(Math.random()*900+1), t0=performance.now();
+  const st={};Object.keys(POL).forEach(d=>st[d]={s:"run1",t:""});
+  const prog=$("#prog");prog.hidden=false;
+  const draw=()=>{prog.innerHTML=Object.keys(POL).map(d=>`<span class="${st[d].s}">${POL[d]}<b>${st[d].s==="done"?st[d].t+" s":st[d].s==="err"?"failed":"…"}</b></span>`).join("")};
+  draw();
+  const elapsed=()=>Math.round((performance.now()-t0)/1000);
+  const tick=setInterval(()=>{$("#stat").textContent=`Running all four policies: ${elapsed()} s`},250);
+  const qs=new URLSearchParams({sc:S.sc,seed,bw:S.bw,video:S.video,redundant:$("#red").checked?1:0,fail:fail?1:0});
+  if(fail){qs.set("failwhat",S.what);qs.set("detect",S.det)}
   const one=async d=>{
-    const r=await fetch(`/api/run?disc=${encodeURIComponent(d)}&sc=${S.sc}&fail=${$("#fail").checked?1:0}&redundant=${$("#red").checked?1:0}&seed=${seed}`);
-    const j=await r.json().catch(()=>({error:"the server sent an unreadable reply (it may have timed out)"}));
-    if(j.error)throw new Error(d+": "+j.error);return j};
+    try{
+      const r=await fetch(`/api/run?disc=${encodeURIComponent(d)}&${qs}`);
+      const j=await r.json().catch(()=>({error:"the server sent an unreadable reply (it may have timed out)"}));
+      if(j.error)throw new Error(d+": "+j.error);
+      st[d]={s:"done",t:elapsed()};draw();return j;
+    }catch(e){st[d]={s:"err"};draw();throw e}};
   try{
-    S.live=await Promise.all(Object.keys(POL).map(one));S.liveKey=k;
-    $("#stat").textContent="Finished. Showing this live run.";
-  }catch(e){$("#stat").textContent="The simulation failed. "+e.message}
-  b.disabled=false;b.textContent="Run live simulation";S.busy=false;refresh();
+    const rows=await Promise.all(Object.keys(POL).map(one));
+    S.runs[k]={rows,seed,at:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+    clearInterval(tick);
+    $("#stat").textContent=`Done in ${elapsed()} s.`;
+  }catch(e){clearInterval(tick);$("#stat").textContent="The simulation failed. "+e.message}
+  b.disabled=false;S.busy=false;refresh();
+  if(S.runs[k]&&key()===k)$$(".kpi").forEach(x=>x.classList.add("fresh"));
 };
 (async function init(){
   renderDesign();
@@ -444,6 +553,7 @@ $("#run").onclick=async()=>{
   if(h.get("pol")){S.pol=h.get("pol");$$("#segPol button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.pol))}
   if(h.get("fail")==="1")$("#fail").checked=true;
   if(h.get("red")==="0")$("#red").checked=false;
+  Object.assign(S,PRESET[S.sc]||PRESET.high);
   try{S.cache=await (await fetch("/cached.json")).json()}catch(e){S.cache={scenario:[],sweep:[],failure:[],socket:[]}}
   refresh();renderSock();
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){S.paused=true;$("#pause").textContent="Resume"}
