@@ -88,12 +88,12 @@ d.add_heading("1.2 Technical constraints", 2)
 bullets(["Bandwidth: the shared server-farm link is the bottleneck (100 Mbps in the main tests, 10 Mbps in the limited-bandwidth test).",
          "Network size: 6 departments, about 49 end devices and 5 servers: one building, no WAN routing inside the hospital.",
          "Traffic load: critical traffic is small (about 0.7 Mbps of alarms) but bulk traffic can exceed link capacity.",
-         "Reliability: no single link or switch failure may isolate a department from the servers.",
+         "Reliability: no single core or server-farm link or switch failure may isolate a department from the servers.",
          "Cost: commodity managed switches only; QoS and OSPF are standard features, so no extra licences or hardware."])
 d.add_heading("1.3 Expected outcomes", 2)
 bullets(["Critical-message delivery ratio above 99.9% and delay below 10 ms, even when bulk traffic overloads the link.",
          "Critical application response time of a few milliseconds under congestion.",
-         "Recovery from any single link or switch failure in under one second.",
+         "Recovery from any single core or server-farm link or switch failure in under one second.",
          "Bulk traffic still served with the capacity left over (no starvation of the medium class)."])
 
 d.add_heading("2. Network Design and Architecture", 1)
@@ -101,8 +101,9 @@ d.add_paragraph("The design is a collapsed-core, two-tier hierarchy. Every depar
                 "VLAN and subnet. Each access switch is dual-homed to two layer-3 core switches (C1 primary, C2 standby). "
                 "The servers sit behind two server-farm switches (SRV1 active, SRV2 standby). Each server is dual-homed "
                 "to both with NIC teaming, each core switch links to both server-farm switches, and SRV1 and SRV2 are "
-                "joined by an inter-switch link. Every switch and link between a department and a server is therefore "
-                "duplicated, so any single link or switch failure still leaves a path. The servers themselves are not "
+                "joined by an inter-switch link. The core and server-farm layers are therefore duplicated, so any single link "
+                "or switch failure there still leaves a path. Each department still has one access switch: if it fails, "
+                "that department is offline until it is replaced. The servers themselves are not "
                 "duplicated; that is application-level redundancy (clustering) and lies outside the network design.")
 fig("topology.png", 6.6, "Figure 1. Proposed hospital network architecture")
 d.add_heading("2.1 Components and media", 2)
@@ -226,7 +227,7 @@ d.add_paragraph(f"Without redundancy, a failure cuts every department off until 
                 f"The detection timers matter as much as the topology: the same dual-core network takes "
                 f"{f(T_OSPF, 'recovery_s'):.1f} s to recover with OSPF hello/dead timers of 1 s / 4 s, against "
                 f"{f(T_BFD, 'recovery_s'):.2f} s with BFD.")
-d.add_paragraph(f"Extrapolating to a year (assumption: {LAMBDA} failures per year of a link or switch on the path, 4-hour "
+d.add_paragraph(f"Extrapolating to a year (assumption: {LAMBDA} failures per year of a core or server-farm link or switch, 4-hour "
                 f"repair, outage per failure equal to the measured recovery time): no redundancy {ann['single']:.3f}%, "
                 f"full redundancy with BFD {ann['bfd']:.6f}%, full redundancy with OSPF 1 s / 4 s timers {ann['ospf']:.5f}%. "
                 "These annual figures come from this simple model, not from the simulation, and depend entirely on the "
@@ -253,7 +254,7 @@ bullets([f"Under overload FIFO delivered only {v('high','FIFO','crit_delivery'):
          "PQ and WFQ gave almost identical critical results. WFQ is slightly slower for critical traffic (the alarm queue waits for its turn in the round) but guarantees the other classes a minimum share. PQ risks starving lower classes if critical traffic ever floods, so critical traffic should be policed to a fixed rate in practice.",
          f"Priority queueing is not free for bulk traffic. Bulk packet loss is a little higher than FIFO in the normal case (TCP probing into a smaller per-class buffer, about {v('normal','PQ','loss_bulk'):.0f}% loss) and bulk response time rises, because bulk now waits behind everything else. This is the intended trade.",
          f"Adding RED on the bulk queue made TCP back off earlier and cut bulk queueing delay (admin web response {v('high','PQ+WRED','bulk_resp_ms'):.0f} ms against {v('high','PQ','bulk_resp_ms'):.0f} ms for PQ under overload) at the cost of some bulk throughput in the normal case.",
-         f"Redundancy matters more than the queue policy for availability: queueing cannot help when no path exists. With every switch duplicated and BFD, service came back within {max(f(T_BFD,'recovery_s'), f(T_CORE,'recovery_s'), f(T_SRV2,'recovery_s')):.2f} s whether a core link, a core switch or a server-farm switch failed. Any design with a single switch on the path was down until the repair."])
+         f"Redundancy matters more than the queue policy for availability: queueing cannot help when no path exists. With the core and server-farm switches duplicated and BFD, service came back within {max(f(T_BFD,'recovery_s'), f(T_CORE,'recovery_s'), f(T_SRV2,'recovery_s')):.2f} s whether a core link, a core switch or a server-farm switch failed. Any design with a single core or server-farm switch on the path was down until the repair."])
 d.add_heading("5.7 Recommended configuration", 2)
 d.add_paragraph("Dual-core topology with two server-farm switches and dual-homed servers, OSPF with BFD for sub-second failover, DSCP marking at the access edge, "
                 "a strict-priority (low-latency) queue for critical traffic with a rate policer, weighted queues for medium "
@@ -273,6 +274,7 @@ bullets(["The simulator is custom Python, not NS-2/NS-3 or Packet Tracer, so num
          "Rates are scaled (100 Mbps bottleneck, 10x faster uplinks) to keep the run time practical. Relative behaviour, not absolute rates, is what the study shows.",
          "Availability numbers are over a short test window; the yearly figures are an assumption-based model.",
          "Hello messages are modelled as never delayed by data queues (in practice they are marked CS6 and served first). A switch failure is modelled as all of its links failing at once.",
+         "Each department has a single access switch, so its failure cuts that department off; this case is not among the reported failure tests. A spare switch or dual access switches would address it.",
          "Servers are single machines. A server crash is an application-availability problem, not a network one, and is not modelled.",
          "Results are means over 2-3 random seeds; no confidence intervals were computed."])
 d.add_heading("8. Mapping to Outcomes", 1)
@@ -328,9 +330,9 @@ s = slide("Architecture")
 pic(s, "topology.png", 1.6, 1.0, h=6.3)
 
 s = slide("Design and protocol choices")
-text(s, 0.6, 1.2, 12.2, 5.8, ["Topology: 6 department VLANs, dual-homed to two L3 cores (C1 primary, C2 standby), server farm behind them.",
+text(s, 0.6, 1.2, 12.2, 5.8, ["Topology: 6 department VLANs, dual-homed to two L3 cores (C1 primary, C2 standby); two server-farm switches, servers dual-homed.",
      "IP plan: VLSM from 10.10.0.0/16 (e.g. ER 10.10.10.0/27, ICU 10.10.20.0/27, Admin 10.10.60.0/26).",
-     "L2: Ethernet, 802.1Q, 802.1p, RSTP.   L3: IPv4, OSPF, HSRP/VRRP, DSCP.",
+     "L2: Ethernet, 802.1Q, 802.1p, RSTP.   L3: IPv4, OSPF with BFD, HSRP/VRRP, DSCP.",
      "L4: UDP for alarms (the next sample replaces a lost one), TCP for records and images (ARQ, window flow control, AIMD).",
      "Queue policy per port: critical / medium / bulk. Compared FIFO, PQ, WFQ, PQ+WRED."], 20)
 
@@ -338,7 +340,7 @@ s = slide("Simulation setup")
 text(s, 0.6, 1.2, 12.2, 5.8, ["Custom Python packet-level discrete-event simulator (NS-3 equivalent); socket demo in real TCP.",
      "49 end devices: 14 alarm streams (UDP), 8 emergency EHR clients, lab and pharmacy, PACS TCP, CCTV UDP, backup.",
      "Three conditions: normal (about 30% load), high traffic overload (100 Mbps), limited bandwidth (10 Mbps).",
-     "Plus a load sweep (10 to 160%) and a core-link failure test. 2 to 3 random seeds per point."], 20)
+     "Plus a load sweep (10 to 160%) and link and switch failure tests. 2 to 3 random seeds per point."], 20)
 
 s = slide("Results: three operating conditions")
 pic(s, "fig_scenarios.png", 2.2, 1.0, h=6.3)
@@ -347,18 +349,18 @@ s = slide("Results: increasing load")
 pic(s, "fig_sweep.png", 0.5, 1.5, w=12.3)
 text(s, 0.6, 5.9, 12, 1.4, [f"FIFO alarm delivery drops to {v('high','FIFO','crit_delivery'):.0f}% under overload; priority policies stay at 100% with delay near {v('high','PQ','crit_delay_ms'):.2f} ms."], 18)
 
-s = slide("Results: link failure and redundancy")
+s = slide("Results: failures and redundancy")
 pic(s, "fig_failure.png", 0.8, 1.2, w=11.7)
 
 s = slide("Live socket demo: FIFO vs priority server")
 pic(s, "fig_socket.png", 0.6, 1.3, w=6.4)
-text(s, 7.3, 1.5, 5.6, 5, ["31 clients, server overloaded on purpose.", f"FIFO: critical mean {so[(so['mode']=='fifo')&(so.cls=='critical')].mean_ms.iloc[0]:.0f} ms, only {so[(so['mode']=='fifo')&(so.cls=='critical')].delivery_pct.iloc[0]:.0f}% answered in the window.", f"Priority: critical mean {so[(so['mode']=='priority')&(so.cls=='critical')].mean_ms.iloc[0]:.0f} ms, 100% answered.", "Bulk absorbs the delay, as intended."], 19)
+text(s, 7.3, 1.5, 5.6, 5, ["31 clients, server overloaded on purpose.", f"FIFO: critical mean {so[(so['mode']=='fifo')&(so.cls=='critical')].mean_ms.iloc[0]:.0f} ms, only {sk('fifo','critical','on_time_pct'):.0f}% answered within 100 ms.", f"Priority: critical mean {so[(so['mode']=='priority')&(so.cls=='critical')].mean_ms.iloc[0]:.0f} ms, {sk('priority','critical','on_time_pct'):.0f}% answered within 100 ms.", "Bulk absorbs the delay, as intended."], 19)
 
 s = slide("Conclusions")
 text(s, 0.6, 1.2, 12.2, 5.8, [f"Priority queueing keeps critical alarms at 100% delivery and under 1 ms extra delay when FIFO drops to {v('high','FIFO','crit_delivery'):.0f}% under overload.",
      "WFQ matches PQ for critical traffic and protects other classes from starvation; RED helps bulk TCP.",
-     "Redundant dual-core cut outage to 0.25 s; queue policy cannot help when no path exists.",
-     "Recommended: dual core, DSCP marking, policed priority queue for critical, weighted queues for the rest, RED on best effort.",
+     f"Redundant core and server farm with BFD: service back in {f(T_BFD,'recovery_s'):.2f} s after a core link cut. Each access switch is still a single point of failure.",
+     "Recommended: dual core, dual server-farm switches, BFD, DSCP marking, policed priority queue for critical, weighted queues for the rest, RED on best effort.",
      "Limits: custom simulator, simplified TCP, scaled rates, short windows."], 20)
 prs.save(os.path.join(H, "Hospital_Network_Presentation.pptx"))
 print("docs ok")

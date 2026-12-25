@@ -11,7 +11,7 @@ communication between departments and gives priority to critical data during con
 |---|---|
 | `local_server.py`, `public/index.html`, `api/*.py` | Web console: live network view, KPI readouts, policy comparison, load sweep, socket test |
 | `hospital_sim.py` | Packet-level discrete-event simulator (FIFO, strict priority, WFQ, priority + RED, OSPF-style failover, UDP/TCP/request-response apps) |
-| `run_experiments.py` | Runs all scenarios, the load sweep and the link-failure test; writes `results/` |
+| `run_experiments.py` | Runs all scenarios, the load sweep and the link and switch failure tests; writes `results/` |
 | `hospital_server.py`, `socket_demo.py` | Socket programming: priority-aware TCP server and 31-client load test |
 | `make_figures.py`, `make_docs.py` | Charts, architecture diagram, Word report and slide deck |
 | `Hospital_Network_Report.docx` | Report following the five guideline sections, plus prior art and limitations |
@@ -39,7 +39,8 @@ python make_docs.py          # rebuild report and slides from results/
 
 ## Design in brief
 
-- Six department VLANs, dual-homed to two core switches (primary and standby), a server farm behind them, OSPF routing.
+- Six department VLANs, dual-homed to two core switches (primary and standby), two server-farm switches with dual-homed servers, OSPF routing with BFD failure detection.
+- Each department has one access switch, which remains a single point of failure for that department.
 - Three traffic classes: critical (vitals alarms, emergency records), medium (lab, pharmacy), bulk (imaging, backup, video).
 - Four queue policies compared on the five required metrics: critical-message delivery ratio and delay, packet loss, network availability, critical-application response time.
 
@@ -47,12 +48,13 @@ python make_docs.py          # rebuild report and slides from results/
 
 | Condition | Policy | Critical delivery | Critical delay | Critical response |
 |---|---|---|---|---|
-| Overload, 100 Mbps | FIFO | 67.7% | 16.0 ms | 135 ms |
-| Overload, 100 Mbps | Strict priority | 100% | 0.23 ms | 0.90 ms |
-| Limited bandwidth, 10 Mbps | FIFO | 99.7% | 22.7 ms | 64 ms |
-| Limited bandwidth, 10 Mbps | Strict priority | 100% | 0.90 ms | 6.9 ms |
+| Overload, 100 Mbps | FIFO | 68.0% | 16.0 ms | 177 ms |
+| Overload, 100 Mbps | Strict priority | 100% | 0.23 ms | 0.91 ms |
+| Limited bandwidth, 10 Mbps | FIFO | 99.6% | 21.1 ms | 67 ms |
+| Limited bandwidth, 10 Mbps | Strict priority | 100% | 0.89 ms | 6.9 ms |
 
-A core-link failure is recovered in 0.25 s with the dual-core design; a single-core network stays down until repair.
+A core-link failure is recovered in 0.18 s with BFD detection, or 3.8 s with OSPF 1 s / 4 s timers; a single-core network
+stays down until repair.
 
 ## Limitations
 
